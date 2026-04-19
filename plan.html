@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>计划清单 · 智能版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: #fff9f0;
+            padding: 12px 10px;
+            min-height: 100vh;
+        }
+        .app-container {
+            margin: 0 auto;
+            background: #ffffffdd;
+            border-radius: 28px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            padding: 16px 14px;
+            border: 1px solid #fde4d6;
+            max-width: 550px;
+        }
+        
+        /* 头部垂直排列：标题独占一行，按钮右对齐 */
+        .header-area {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #ffe6d5;
+            padding-bottom: 12px;
+        }
+        .main-title {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #4a2e1a;
+            cursor: pointer;
+            letter-spacing: 1px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;  /* 右对齐 */
+        }
+        .btn-sm {
+            background: #fff3e8;
+            border: 1px solid #ffdec9;
+            padding: 5px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            color: #b45a2e;
+            white-space: nowrap;
+        }
+        .btn-primary { background: #f6bd8f; border-color: #e9a66c; color: #5c2e12; }
+        .btn-danger { background: #ffe1de; border-color: #ffb7ae; color: #bc4e3c; }
+        .btn-print { background: #e8f0e6; border-color: #cfdfc5; color: #5d7548; }
+        
+        .reminder-banner {
+            background: #fff0f0;
+            border-left: 4px solid #dc2626;
+            padding: 8px 12px;
+            border-radius: 16px;
+            margin-bottom: 12px;
+            font-size: 0.75rem;
+            color: #b91c1c;
+            word-break: break-word;
+            white-space: normal;
+        }
+        
+        .dashboard-grid { display: flex; flex-direction: column; gap: 16px; }
+        .left-panel { display: flex; flex-direction: column; gap: 14px; }
+        .card {
+            background: #fffef7;
+            border-radius: 24px;
+            padding: 12px 12px;
+            border: 1px solid #fae3cf;
+        }
+        .cal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .cal-month-year {
+            font-size: 0.85rem;
+            font-weight: 700;
+            background: #fef3e8;
+            padding: 3px 10px;
+            border-radius: 40px;
+            color: #b15528;
+        }
+        .cal-nav-btn {
+            background: #fef0e4;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 28px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7,1fr);
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.6rem;
+            color: #b28b6f;
+            margin-bottom: 4px;
+        }
+        .calendar-days {
+            display: grid;
+            grid-template-columns: repeat(7,1fr);
+            gap: 2px;
+        }
+        .cal-day {
+            text-align: center;
+            padding: 4px 0;
+            font-size: 0.7rem;
+            border-radius: 20px;
+            background: white;
+            cursor: pointer;
+            border: 1px solid #ffe0cf;
+        }
+        .cal-day.selected { background: #f6bd8f; color: white; }
+        .cal-day.today { border: 1px solid #f6bd8f; background: #fff2e6; font-weight: 600; }
+        .cal-day.other-month { color: #d9c2ae; }
+        
+        .priority-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 4px;
+        }
+        .priority-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 16px;
+            border: 1px solid #ffe2d0;
+            cursor: pointer;
+            background: #ffffffcc;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .priority-left { display: flex; align-items: center; gap: 4px; flex: 1; }
+        .priority-label { font-weight: 600; font-size: 0.7rem; white-space: nowrap; }
+        .priority-label[data-prio="urgent-important"] { color: #dc2626; }
+        .priority-label[data-prio="not-urgent-important"] { color: #f97316; }
+        .priority-label[data-prio="urgent-not-important"] { color: #3b82f6; }
+        .priority-label[data-prio="not-urgent-not-important"] { color: #10b981; }
+        .priority-count {
+            background: #fef4ea;
+            padding: 1px 5px;
+            border-radius: 30px;
+            font-size: 0.6rem;
+            font-weight: 700;
+        }
+        .priority-clear {
+            background: none;
+            border: none;
+            font-size: 0.7rem;
+            cursor: pointer;
+            color: #ccaa8e;
+            padding: 2px 4px;
+        }
+        
+        .right-panel { display: flex; flex-direction: column; gap: 16px; }
+        .plan-card {
+            background: #fffdf8;
+            border-radius: 24px;
+            padding: 12px 12px;
+            border: 1px solid #fae3cf;
+        }
+        .weekly-card { background: #fafef5; }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .section-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #9d673f;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .add-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+        .add-bar .task-input {
+            flex: 2;
+            min-width: 110px;
+            padding: 8px 10px;
+            border-radius: 40px;
+            border: 1px solid #f2d2bc;
+            background: white;
+            font-size: 0.8rem;
+        }
+        .add-bar .compact-select {
+            padding: 8px 8px;
+            border-radius: 40px;
+            border: 1px solid #f2d2bc;
+            background: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-align: center;
+            width: auto;
+        }
+        .add-bar .btn-sm {
+            padding: 6px 12px;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+        .task-list {
+            list-style: none;
+            margin-top: 6px;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 0;
+            border-bottom: 1px solid #faecd9;
+            flex-wrap: wrap;
+        }
+        .task-status { width: 20px; height: 20px; cursor: pointer; accent-color: #f6bd8f; }
+        .task-content { flex: 2; font-size: 0.85rem; color: #5f4a38; word-break: break-word; }
+        .task-type-badge, .task-priority-badge {
+            font-size: 0.65rem;
+            padding: 3px 8px;
+            border-radius: 30px;
+            background: #fcf0e4;
+            text-align: center;
+        }
+        .task-priority-badge { min-width: 70px; }
+        .priority-red { background: #fee2e2; color: #dc2626; }
+        .priority-orange { background: #ffedd5; color: #f97316; }
+        .priority-blue { background: #dbeafe; color: #3b82f6; }
+        .priority-green { background: #d1fae5; color: #10b981; }
+        .delete-task { background: none; border: none; font-size: 1rem; cursor: pointer; color: #dbb595; padding: 4px; }
+        
+        .tomorrow-card {
+            margin-top: 16px;
+            padding-top: 8px;
+            border-top: 2px dashed #ffe0b5;
+        }
+        .tomorrow-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #c28454;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tomorrow-list {
+            list-style: none;
+            margin-bottom: 12px;
+        }
+        .tomorrow-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px dashed #ffe0b5;
+        }
+        .tomorrow-content {
+            flex: 1;
+            font-size: 0.8rem;
+            color: #7a5a3a;
+        }
+        .tomorrow-type, .tomorrow-priority {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 30px;
+            background: #f0e4d0;
+        }
+        .tomorrow-delete {
+            background: none;
+            border: none;
+            font-size: 0.9rem;
+            cursor: pointer;
+            color: #ccaa8e;
+        }
+        
+        .monthly-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .summary-textarea {
+            width: 100%;
+            border-radius: 20px;
+            border: 1px solid #f0d9c8;
+            padding: 10px;
+            font-size: 0.8rem;
+            margin-top: 8px;
+            resize: vertical;
+            background: #fffaf3;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .modal-overlay.active { visibility: visible; opacity: 1; }
+        .modal-container {
+            background: #fffdf9;
+            width: 90%;
+            max-width: 500px;
+            border-radius: 40px;
+            padding: 20px 24px;
+            border: 1px solid #f7dbc6;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #f0e4d0;
+            padding-bottom: 8px;
+        }
+        .task-summary-list {
+            list-style: none;
+        }
+        .task-summary-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #f0e4d0;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .task-summary-icon {
+            font-size: 1rem;
+            min-width: 32px;
+        }
+        
+        @media print {
+            .btn-sm, .cal-nav-btn, .add-bar, .delete-task, .modal-overlay, .priority-clear, .tomorrow-delete, .reminder-banner { display: none; }
+        }
+        @media (max-width: 500px) {
+            .add-bar .task-input { min-width: 100px; }
+            .add-bar .compact-select { padding: 8px 6px; }
+            .btn-group .btn-sm { padding: 4px 10px; font-size: 0.65rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header-area">
+        <h1 class="main-title" id="mainTitleBtn">⏱ 计划清单</h1>
+        <div class="btn-group">
+            <button id="refreshStatsBtn" class="btn-sm btn-primary">⟳ 刷新</button>
+            <button id="printBtn" class="btn-sm btn-print">🖨️ 打印</button>
+            <button id="viewUnfinishedBtn" class="btn-sm btn-danger">📋 查看未完成</button>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="left-panel">
+            <div class="card" style="padding-bottom: 8px;">
+                <div id="reminderArea" class="reminder-banner" style="display: none;"></div>
+                <div class="cal-header">
+                    <button class="cal-nav-btn" id="prevMonthBtn">◀</button>
+                    <span class="cal-month-year" id="monthYearDisplay"></span>
+                    <button class="cal-nav-btn" id="nextMonthBtn">▶</button>
+                </div>
+                <div class="weekdays"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+                <div id="calendarDays" class="calendar-days"></div>
+            </div>
+            <div class="card">
+                <div style="font-weight:700; margin-bottom:6px; color:#b56638; font-size:0.8rem;">🎯 任务优先级</div>
+                <div id="priorityFilterList" class="priority-grid">
+                    <div class="priority-item" data-priority="urgent-important">
+                        <div class="priority-left"><span class="priority-label" data-prio="urgent-important">🔴 急事</span><span class="priority-count" id="count-ui">0</span></div>
+                        <button class="priority-clear" data-clear-prio="urgent-important">🗑️</button>
+                    </div>
+                    <div class="priority-item" data-priority="not-urgent-important">
+                        <div class="priority-left"><span class="priority-label" data-prio="not-urgent-important">🟠 要事</span><span class="priority-count" id="count-nui">0</span></div>
+                        <button class="priority-clear" data-clear-prio="not-urgent-important">🗑️</button>
+                    </div>
+                    <div class="priority-item" data-priority="urgent-not-important">
+                        <div class="priority-left"><span class="priority-label" data-prio="urgent-not-important">🔵 一般</span><span class="priority-count" id="count-uni">0</span></div>
+                        <button class="priority-clear" data-clear-prio="urgent-not-important">🗑️</button>
+                    </div>
+                    <div class="priority-item" data-priority="not-urgent-not-important">
+                        <div class="priority-left"><span class="priority-label" data-prio="not-urgent-not-important">🟢 轻松</span><span class="priority-count" id="count-nni">0</span></div>
+                        <button class="priority-clear" data-clear-prio="not-urgent-not-important">🗑️</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <!-- 本日计划 -->
+            <div class="plan-card">
+                <div class="section-header">
+                    <div class="section-title">📆 本日计划</div>
+                </div>
+                <div class="add-bar">
+                    <input type="text" id="dailyInput" class="task-input" placeholder="写一个新任务...">
+                    <select id="dailyPriority" class="compact-select">
+                        <option value="urgent-important">🔴</option>
+                        <option value="not-urgent-important">🟠</option>
+                        <option value="urgent-not-important">🔵</option>
+                        <option value="not-urgent-not-important">🟢</option>
+                    </select>
+                    <select id="dailyType" class="compact-select">
+                        <option value="生活">🏠</option>
+                        <option value="娱乐">🎬</option>
+                        <option value="学习">📚</option>
+                    </select>
+                    <button id="addDailyBtn" class="btn-sm btn-primary">+</button>
+                </div>
+                <ul id="dailyList" class="task-list"></ul>
+                
+                <!-- 明日计划 -->
+                <div class="tomorrow-card">
+                    <div class="tomorrow-title">📅 明日计划</div>
+                    <ul id="tomorrowList" class="tomorrow-list"></ul>
+                    <div class="add-bar" style="margin-bottom:0;">
+                        <input type="text" id="tomorrowInput" class="task-input" placeholder="计划明天做的事...">
+                        <select id="tomorrowPriority" class="compact-select">
+                            <option value="urgent-important">🔴</option>
+                            <option value="not-urgent-important">🟠</option>
+                            <option value="urgent-not-important">🔵</option>
+                            <option value="not-urgent-not-important">🟢</option>
+                        </select>
+                        <select id="tomorrowType" class="compact-select">
+                            <option value="生活">🏠</option>
+                            <option value="娱乐">🎬</option>
+                            <option value="学习">📚</option>
+                        </select>
+                        <button id="addTomorrowBtn" class="btn-sm btn-primary">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 本周计划 -->
+            <div class="plan-card weekly-card">
+                <div class="section-header">
+                    <div class="section-title">📅 本周计划</div>
+                </div>
+                <div class="add-bar">
+                    <input type="text" id="weeklyInput" class="task-input" placeholder="写一个本周任务...">
+                    <select id="weeklyPriority" class="compact-select">
+                        <option value="urgent-important">🔴</option>
+                        <option value="not-urgent-important">🟠</option>
+                        <option value="urgent-not-important">🔵</option>
+                        <option value="not-urgent-not-important">🟢</option>
+                    </select>
+                    <select id="weeklyType" class="compact-select">
+                        <option value="生活">🏠</option>
+                        <option value="娱乐">🎬</option>
+                        <option value="学习">📚</option>
+                    </select>
+                    <button id="addWeeklyBtn" class="btn-sm btn-primary">+</button>
+                </div>
+                <ul id="weeklyList" class="task-list"></ul>
+            </div>
+
+            <!-- 本月计划 + 月度总结 -->
+            <div class="monthly-grid">
+                <div class="plan-card">
+                    <div class="section-header">
+                        <div class="section-title">🗓️ 本月计划</div>
+                    </div>
+                    <div class="add-bar">
+                        <input type="text" id="monthlyInput" class="task-input" placeholder="写一个本月任务...">
+                        <select id="monthlyPriority" class="compact-select">
+                            <option value="urgent-important">🔴</option>
+                            <option value="not-urgent-important">🟠</option>
+                            <option value="urgent-not-important">🔵</option>
+                            <option value="not-urgent-not-important">🟢</option>
+                        </select>
+                        <select id="monthlyType" class="compact-select">
+                            <option value="生活">🏠</option>
+                            <option value="娱乐">🎬</option>
+                            <option value="学习">📚</option>
+                        </select>
+                        <button id="addMonthlyBtn" class="btn-sm btn-primary">+</button>
+                    </div>
+                    <ul id="monthlyList" class="task-list"></ul>
+                </div>
+                <div class="plan-card">
+                    <div class="section-header">
+                        <div class="section-title">📝 月度总结</div>
+                    </div>
+                    <textarea id="monthlySummary" class="summary-textarea" rows="3" placeholder="写下本月的收获与反思..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 模态框 -->
+<div id="taskModal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h3 id="modalTitle">任务列表</h3>
+        </div>
+        <div id="modalBody" class="modal-body"></div>
+    </div>
+</div>
+
+<script>
+    // ---------- 数据结构 ----------
+    let dailyTasks = [];       // { id, date, content, priority, type, completed }
+    let tomorrowPlans = [];    // { id, content, priority, type }
+    let weeklyTasks = [];      // { id, content, priority, type, completed }
+    let monthlyTasks = [];     // { id, content, priority, type, completed }
+    let monthlySummaryText = "";
+    
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth();
+    let selectedDateStr = "";
+    
+    function formatDate(y,m,d) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+    function getTodayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    
+    // 每日迁移：仅急事/要事且未完成才顺延
+    function performDailyMigration() {
+        const today = getTodayStr();
+        const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+        const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
+        
+        const yesterdayTasks = dailyTasks.filter(t => t.date === yesterdayStr && !t.completed && (t.priority === 'urgent-important' || t.priority === 'not-urgent-important'));
+        for (let task of yesterdayTasks) {
+            const alreadyExists = dailyTasks.some(t => t.date === today && t.content === task.content);
+            if (!alreadyExists) {
+                dailyTasks.push({
+                    id: Date.now() + Math.random(),
+                    date: today,
+                    content: task.content,
+                    priority: task.priority,
+                    type: task.type,
+                    completed: false
+                });
+            }
+        }
+        
+        if (tomorrowPlans.length > 0) {
+            for (let plan of tomorrowPlans) {
+                const alreadyExists = dailyTasks.some(t => t.date === today && t.content === plan.content);
+                if (!alreadyExists) {
+                    dailyTasks.push({
+                        id: Date.now() + Math.random(),
+                        date: today,
+                        content: plan.content,
+                        priority: plan.priority,
+                        type: plan.type,
+                        completed: false
+                    });
+                }
+            }
+            tomorrowPlans = [];
+        }
+        saveAllData();
+    }
+    
+    // 周日提醒
+    function updateWeeklyReminder() {
+        const now = new Date();
+        const dayOfWeek = now.getDay();
+        const hours = now.getHours();
+        let showReminder = (dayOfWeek === 0) || (dayOfWeek === 1) || (dayOfWeek === 2 && hours === 0);
+        const reminderDiv = document.getElementById('reminderArea');
+        if (!showReminder || weeklyTasks.length === 0) {
+            reminderDiv.style.display = 'none';
+            return;
+        }
+        const unfinished = weeklyTasks.filter(t => !t.completed);
+        if (unfinished.length === 0) {
+            reminderDiv.style.display = 'none';
+            return;
+        }
+        const reminderText = unfinished.map(t => `提醒：${t.content}`).join('；');
+        reminderDiv.innerHTML = `<strong>⏰ 本周未完成提醒</strong><br>${reminderText}`;
+        reminderDiv.style.display = 'block';
+    }
+    
+    function saveAllData() {
+        const store = {
+            dailyTasks, tomorrowPlans, weeklyTasks, monthlyTasks, monthlySummaryText,
+            selectedDateStr
+        };
+        localStorage.setItem('PlanMasterData_Complete', JSON.stringify(store));
+    }
+    
+    function loadAllData() {
+        const raw = localStorage.getItem('PlanMasterData_Complete');
+        if(raw) {
+            try {
+                const data = JSON.parse(raw);
+                dailyTasks = data.dailyTasks || [];
+                tomorrowPlans = data.tomorrowPlans || [];
+                weeklyTasks = data.weeklyTasks || [];
+                monthlyTasks = data.monthlyTasks || [];
+                monthlySummaryText = data.monthlySummaryText || "";
+                selectedDateStr = data.selectedDateStr || getTodayStr();
+            } catch(e) { initEmpty(); }
+        } else {
+            initEmpty();
+        }
+        document.getElementById('monthlySummary').value = monthlySummaryText;
+        updateWeeklyReminder();
+    }
+    
+    function initEmpty() {
+        dailyTasks = [];
+        tomorrowPlans = [];
+        weeklyTasks = [];
+        monthlyTasks = [];
+        monthlySummaryText = "";
+        selectedDateStr = getTodayStr();
+    }
+    
+    function getPriorityDisplayName(priority) {
+        const map = { 'urgent-important':'急事', 'not-urgent-important':'要事', 'urgent-not-important':'一般', 'not-urgent-not-important':'轻松' };
+        return map[priority] || priority;
+    }
+    function getPriorityClass(priority) {
+        switch(priority) {
+            case 'urgent-important': return 'priority-red';
+            case 'not-urgent-important': return 'priority-orange';
+            case 'urgent-not-important': return 'priority-blue';
+            case 'not-urgent-not-important': return 'priority-green';
+            default: return '';
+        }
+    }
+    function getPrioritySymbol(priority) {
+        const map = { 'urgent-important':'🔴', 'not-urgent-important':'🟠', 'urgent-not-important':'🔵', 'not-urgent-not-important':'🟢' };
+        return map[priority] || '●';
+    }
+    function getTypeIcon(type) {
+        const map = { '生活':'🏠', '娱乐':'🎬', '学习':'📚' };
+        return map[type] || '📌';
+    }
+    
+    // 模态框
+    function showModal(title, tasksList) {
+        const modal = document.getElementById('taskModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalBody = document.getElementById('modalBody');
+        modalTitle.innerText = title;
+        if (!tasksList || tasksList.length === 0) {
+            modalBody.innerHTML = '<div style="padding:20px; text-align:center;">✨ 暂无未完成任务</div>';
+        } else {
+            const ul = document.createElement('ul');
+            ul.className = 'task-summary-list';
+            tasksList.forEach(item => {
+                const li = document.createElement('li');
+                const iconSpan = document.createElement('span');
+                iconSpan.className = 'task-summary-icon';
+                iconSpan.innerText = getPrioritySymbol(item.priority);
+                const textSpan = document.createElement('span');
+                textSpan.innerText = `${item.content} (${item.source})`;
+                li.appendChild(iconSpan);
+                li.appendChild(textSpan);
+                ul.appendChild(li);
+            });
+            modalBody.innerHTML = '';
+            modalBody.appendChild(ul);
+        }
+        modal.classList.add('active');
+    }
+    
+    function closeModal() {
+        document.getElementById('taskModal').classList.remove('active');
+    }
+    
+    // 按优先级展示未完成任务
+    function showUnfinishedByPriority(priorityKey, priorityName) {
+        const tasks = [];
+        // 本日计划（当前选中日期的未完成）
+        dailyTasks.filter(t => t.date === selectedDateStr && !t.completed && t.priority === priorityKey).forEach(t => {
+            tasks.push({ content: t.content, priority: t.priority, source: '本日计划' });
+        });
+        // 明日计划（全部未完成）
+        tomorrowPlans.filter(p => p.priority === priorityKey).forEach(p => {
+            tasks.push({ content: p.content, priority: p.priority, source: '明日计划' });
+        });
+        // 本周计划（未完成）
+        weeklyTasks.filter(w => !w.completed && w.priority === priorityKey).forEach(w => {
+            tasks.push({ content: w.content, priority: w.priority, source: '本周计划' });
+        });
+        // 本月计划（未完成）
+        monthlyTasks.filter(m => !m.completed && m.priority === priorityKey).forEach(m => {
+            tasks.push({ content: m.content, priority: m.priority, source: '本月计划' });
+        });
+        showModal(`${priorityName} · 未完成`, tasks);
+    }
+    
+    // 全部未完成任务
+    function showAllUnfinished() {
+        const tasks = [];
+        dailyTasks.filter(t => t.date === selectedDateStr && !t.completed).forEach(t => {
+            tasks.push({ content: t.content, priority: t.priority, source: '本日计划' });
+        });
+        tomorrowPlans.forEach(p => {
+            tasks.push({ content: p.content, priority: p.priority, source: '明日计划' });
+        });
+        weeklyTasks.filter(w => !w.completed).forEach(w => {
+            tasks.push({ content: w.content, priority: w.priority, source: '本周计划' });
+        });
+        monthlyTasks.filter(m => !m.completed).forEach(m => {
+            tasks.push({ content: m.content, priority: m.priority, source: '本月计划' });
+        });
+        showModal('全部未完成任务', tasks);
+    }
+    
+    // 渲染各板块
+    function renderDaily() {
+        const container = document.getElementById('dailyList');
+        let filtered = dailyTasks.filter(t => t.date === selectedDateStr);
+        if(filtered.length === 0) {
+            container.innerHTML = '<div style="padding:16px; text-align:center; color:#c9ab8e;">✨ 暂无计划，添加一条吧</div>';
+        } else {
+            container.innerHTML = '';
+            filtered.forEach(task => {
+                const li = document.createElement('li'); li.className = 'task-item';
+                const chk = document.createElement('input'); chk.type = 'checkbox'; chk.className = 'task-status';
+                chk.checked = task.completed;
+                chk.addEventListener('change', () => {
+                    task.completed = chk.checked;
+                    saveAllData();
+                    renderDaily();
+                    updatePriorityCounters();
+                    renderCalendar();
+                });
+                const contentSpan = document.createElement('span'); contentSpan.className = 'task-content';
+                contentSpan.innerText = task.content;
+                if(task.completed) contentSpan.style.textDecoration = 'line-through';
+                const typeSpan = document.createElement('span'); typeSpan.className = 'task-type-badge';
+                typeSpan.innerText = getTypeIcon(task.type);
+                const prioSpan = document.createElement('span'); prioSpan.className = `task-priority-badge ${getPriorityClass(task.priority)}`;
+                prioSpan.innerText = getPrioritySymbol(task.priority) + ' ' + getPriorityDisplayName(task.priority);
+                const delBtn = document.createElement('button'); delBtn.innerText = '🗑️'; delBtn.className = 'delete-task';
+                delBtn.addEventListener('click', () => {
+                    dailyTasks = dailyTasks.filter(t => t.id !== task.id);
+                    saveAllData();
+                    renderDaily();
+                    updatePriorityCounters();
+                    renderCalendar();
+                });
+                li.appendChild(chk); li.appendChild(contentSpan); li.appendChild(typeSpan); li.appendChild(prioSpan); li.appendChild(delBtn);
+                container.appendChild(li);
+            });
+        }
+        renderTomorrow();
+    }
+    
+    function renderTomorrow() {
+        const container = document.getElementById('tomorrowList');
+        container.innerHTML = '';
+        if(tomorrowPlans.length === 0) {
+            container.innerHTML = '<div style="padding:8px; text-align:center; color:#c9ab8e; font-size:0.7rem;">暂无明日计划，可添加~</div>';
+            return;
+        }
+        tomorrowPlans.forEach(plan => {
+            const li = document.createElement('li'); li.className = 'tomorrow-item';
+            const span = document.createElement('span'); span.className = 'tomorrow-content'; span.innerText = plan.content;
+            const typeSpan = document.createElement('span'); typeSpan.className = 'tomorrow-type';
+            typeSpan.innerText = getTypeIcon(plan.type);
+            const prioBadge = document.createElement('span'); prioBadge.className = 'tomorrow-priority';
+            prioBadge.innerText = getPrioritySymbol(plan.priority);
+            const delBtn = document.createElement('button'); delBtn.innerText = '🗑️'; delBtn.className = 'tomorrow-delete';
+            delBtn.addEventListener('click', () => {
+                tomorrowPlans = tomorrowPlans.filter(p => p.id !== plan.id);
+                saveAllData();
+                renderTomorrow();
+                updatePriorityCounters();
+            });
+            li.appendChild(span); li.appendChild(typeSpan); li.appendChild(prioBadge); li.appendChild(delBtn);
+            container.appendChild(li);
+        });
+    }
+    
+    function addDailyTask() {
+        const input = document.getElementById('dailyInput');
+        const content = input.value.trim();
+        if(!content) return;
+        const priority = document.getElementById('dailyPriority').value;
+        const type = document.getElementById('dailyType').value;
+        dailyTasks.push({
+            id: Date.now(),
+            date: selectedDateStr,
+            content: content,
+            priority: priority,
+            type: type,
+            completed: false
+        });
+        saveAllData();
+        input.value = '';
+        renderDaily();
+        updatePriorityCounters();
+    }
+    
+    function addTomorrowPlan() {
+        const input = document.getElementById('tomorrowInput');
+        const content = input.value.trim();
+        if(!content) return;
+        const priority = document.getElementById('tomorrowPriority').value;
+        const type = document.getElementById('tomorrowType').value;
+        tomorrowPlans.push({
+            id: Date.now(),
+            content: content,
+            priority: priority,
+            type: type
+        });
+        saveAllData();
+        input.value = '';
+        renderTomorrow();
+        updatePriorityCounters();
+    }
+    
+    function renderWeekly() {
+        const container = document.getElementById('weeklyList');
+        container.innerHTML = '';
+        if(weeklyTasks.length === 0) {
+            container.innerHTML = '<div style="padding:16px; text-align:center; color:#c9ab8e;">✨ 暂无本周计划，添加一条吧</div>';
+            return;
+        }
+        weeklyTasks.forEach(task => {
+            const li = document.createElement('li'); li.className = 'task-item';
+            const chk = document.createElement('input'); chk.type = 'checkbox'; chk.className = 'task-status';
+            chk.checked = task.completed;
+            chk.addEventListener('change', () => {
+                task.completed = chk.checked;
+                saveAllData();
+                renderWeekly();
+                updatePriorityCounters();
+                updateWeeklyReminder();
+            });
+            const contentSpan = document.createElement('span'); contentSpan.className = 'task-content';
+            contentSpan.innerText = task.content;
+            if(task.completed) contentSpan.style.textDecoration = 'line-through';
+            const typeSpan = document.createElement('span'); typeSpan.className = 'task-type-badge';
+            typeSpan.innerText = getTypeIcon(task.type);
+            const prioSpan = document.createElement('span'); prioSpan.className = `task-priority-badge ${getPriorityClass(task.priority)}`;
+            prioSpan.innerText = getPrioritySymbol(task.priority) + ' ' + getPriorityDisplayName(task.priority);
+            const delBtn = document.createElement('button'); delBtn.innerText = '🗑️'; delBtn.className = 'delete-task';
+            delBtn.addEventListener('click', () => {
+                weeklyTasks = weeklyTasks.filter(w => w.id !== task.id);
+                saveAllData();
+                renderWeekly();
+                updatePriorityCounters();
+                updateWeeklyReminder();
+            });
+            li.appendChild(chk); li.appendChild(contentSpan); li.appendChild(typeSpan); li.appendChild(prioSpan); li.appendChild(delBtn);
+            container.appendChild(li);
+        });
+    }
+    
+    function addWeeklyTask() {
+        const input = document.getElementById('weeklyInput');
+        const content = input.value.trim();
+        if(!content) return;
+        const priority = document.getElementById('weeklyPriority').value;
+        const type = document.getElementById('weeklyType').value;
+        weeklyTasks.push({
+            id: Date.now(),
+            content: content,
+            priority: priority,
+            type: type,
+            completed: false
+        });
+        saveAllData();
+        input.value = '';
+        renderWeekly();
+        updatePriorityCounters();
+        updateWeeklyReminder();
+    }
+    
+    function renderMonthly() {
+        const container = document.getElementById('monthlyList');
+        container.innerHTML = '';
+        if(monthlyTasks.length === 0) {
+            container.innerHTML = '<div style="padding:16px; text-align:center; color:#c9ab8e;">✨ 暂无本月计划，添加一条吧</div>';
+            return;
+        }
+        monthlyTasks.forEach(task => {
+            const li = document.createElement('li'); li.className = 'task-item';
+            const chk = document.createElement('input'); chk.type = 'checkbox'; chk.className = 'task-status';
+            chk.checked = task.completed;
+            chk.addEventListener('change', () => {
+                task.completed = chk.checked;
+                saveAllData();
+                renderMonthly();
+                updatePriorityCounters();
+            });
+            const contentSpan = document.createElement('span'); contentSpan.className = 'task-content';
+            contentSpan.innerText = task.content;
+            if(task.completed) contentSpan.style.textDecoration = 'line-through';
+            const typeSpan = document.createElement('span'); typeSpan.className = 'task-type-badge';
+            typeSpan.innerText = getTypeIcon(task.type);
+            const prioSpan = document.createElement('span'); prioSpan.className = `task-priority-badge ${getPriorityClass(task.priority)}`;
+            prioSpan.innerText = getPrioritySymbol(task.priority) + ' ' + getPriorityDisplayName(task.priority);
+            const delBtn = document.createElement('button'); delBtn.innerText = '🗑️'; delBtn.className = 'delete-task';
+            delBtn.addEventListener('click', () => {
+                monthlyTasks = monthlyTasks.filter(m => m.id !== task.id);
+                saveAllData();
+                renderMonthly();
+                updatePriorityCounters();
+            });
+            li.appendChild(chk); li.appendChild(contentSpan); li.appendChild(typeSpan); li.appendChild(prioSpan); li.appendChild(delBtn);
+            container.appendChild(li);
+        });
+    }
+    
+    function addMonthlyTask() {
+        const input = document.getElementById('monthlyInput');
+        const content = input.value.trim();
+        if(!content) return;
+        const priority = document.getElementById('monthlyPriority').value;
+        const type = document.getElementById('monthlyType').value;
+        monthlyTasks.push({
+            id: Date.now(),
+            content: content,
+            priority: priority,
+            type: type,
+            completed: false
+        });
+        saveAllData();
+        input.value = '';
+        renderMonthly();
+        updatePriorityCounters();
+    }
+    
+    // 优先级统计：只统计未完成任务数量
+    function updatePriorityCounters() {
+        const cnt = { 'urgent-important':0, 'not-urgent-important':0, 'urgent-not-important':0, 'not-urgent-not-important':0 };
+        dailyTasks.forEach(t => { if (!t.completed && cnt[t.priority] !== undefined) cnt[t.priority]++; });
+        tomorrowPlans.forEach(p => { if (cnt[p.priority] !== undefined) cnt[p.priority]++; });
+        weeklyTasks.forEach(w => { if (!w.completed && cnt[w.priority] !== undefined) cnt[w.priority]++; });
+        monthlyTasks.forEach(m => { if (!m.completed && cnt[m.priority] !== undefined) cnt[m.priority]++; });
+        
+        document.getElementById('count-ui').innerText = cnt['urgent-important'];
+        document.getElementById('count-nui').innerText = cnt['not-urgent-important'];
+        document.getElementById('count-uni').innerText = cnt['urgent-not-important'];
+        document.getElementById('count-nni').innerText = cnt['not-urgent-not-important'];
+    }
+    
+    // 清空指定优先级
+    function clearTasksByPriority(priorityKey) {
+        const count = [...dailyTasks, ...weeklyTasks, ...monthlyTasks].filter(t => t.priority === priorityKey).length;
+        if(count === 0) { showToast(`「${getPriorityDisplayName(priorityKey)}」下无任务`); return; }
+        if(confirm(`确定清空「${getPriorityDisplayName(priorityKey)}」下的全部 ${count} 个任务？`)) {
+            dailyTasks = dailyTasks.filter(t => t.priority !== priorityKey);
+            weeklyTasks = weeklyTasks.filter(t => t.priority !== priorityKey);
+            monthlyTasks = monthlyTasks.filter(t => t.priority !== priorityKey);
+            saveAllData();
+            renderDaily();
+            renderWeekly();
+            renderMonthly();
+            updatePriorityCounters();
+            renderCalendar();
+            updateWeeklyReminder();
+            showToast(`已清空 ${count} 个任务`);
+        }
+    }
+    
+    function showToast(msg) {
+        let toast = document.getElementById('dynamicToast');
+        if(!toast) {
+            toast = document.createElement('div');
+            toast.id = 'dynamicToast';
+            toast.style.position = 'fixed';
+            toast.style.bottom = '20px';
+            toast.style.left = '50%';
+            toast.style.transform = 'translateX(-50%)';
+            toast.style.backgroundColor = '#4a6741';
+            toast.style.color = 'white';
+            toast.style.padding = '6px 16px';
+            toast.style.borderRadius = '40px';
+            toast.style.fontSize = '0.75rem';
+            toast.style.zIndex = '1001';
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.2s';
+            document.body.appendChild(toast);
+        }
+        toast.innerText = msg;
+        toast.style.opacity = '1';
+        setTimeout(() => { toast.style.opacity = '0'; }, 1500);
+    }
+    
+    // 日历
+    function renderCalendar() {
+        const firstDay = new Date(currentYear, currentMonth, 1);
+        const startWeekday = firstDay.getDay();
+        const daysInMonth = new Date(currentYear, currentMonth+1, 0).getDate();
+        const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
+        const container = document.getElementById('calendarDays');
+        container.innerHTML = '';
+        const todayStr = getTodayStr();
+        for(let i=0; i<startWeekday; i++) {
+            const div = document.createElement('div'); div.className = 'cal-day other-month';
+            div.innerText = prevMonthDays - startWeekday + i + 1;
+            container.appendChild(div);
+        }
+        for(let d=1; d<=daysInMonth; d++) {
+            const dateStr = formatDate(currentYear, currentMonth, d);
+            const div = document.createElement('div'); div.className = 'cal-day';
+            if(dateStr === todayStr) div.classList.add('today');
+            if(dateStr === selectedDateStr) div.classList.add('selected');
+            div.innerText = d;
+            div.addEventListener('click', (function(date) { return function() { selectDate(date); }; })(dateStr));
+            container.appendChild(div);
+        }
+        const totalCells = 42;
+        const remaining = totalCells - (startWeekday + daysInMonth);
+        for(let i=1; i<=remaining; i++) {
+            const div = document.createElement('div'); div.className = 'cal-day other-month';
+            div.innerText = i;
+            container.appendChild(div);
+        }
+        const monthNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+        document.getElementById('monthYearDisplay').innerText = `${currentYear}年 ${monthNames[currentMonth]}`;
+    }
+    
+    function selectDate(dateStr) {
+        selectedDateStr = dateStr;
+        renderCalendar();
+        renderDaily();
+        saveAllData();
+    }
+    
+    function changeMonth(delta) {
+        let nm = currentMonth + delta;
+        let ny = currentYear;
+        if(nm<0){ nm=11; ny--; }
+        else if(nm>11){ nm=0; ny++; }
+        currentYear=ny; currentMonth=nm;
+        renderCalendar();
+    }
+    
+    function printPage() { window.print(); }
+    
+    function bindEvents() {
+        document.getElementById('printBtn').addEventListener('click', printPage);
+        document.getElementById('refreshStatsBtn').addEventListener('click', () => { updatePriorityCounters(); renderDaily(); renderWeekly(); renderMonthly(); });
+        document.getElementById('viewUnfinishedBtn').addEventListener('click', showAllUnfinished);
+        document.getElementById('addDailyBtn').addEventListener('click', addDailyTask);
+        document.getElementById('addTomorrowBtn').addEventListener('click', addTomorrowPlan);
+        document.getElementById('addWeeklyBtn').addEventListener('click', addWeeklyTask);
+        document.getElementById('addMonthlyBtn').addEventListener('click', addMonthlyTask);
+        document.getElementById('prevMonthBtn').addEventListener('click', () => changeMonth(-1));
+        document.getElementById('nextMonthBtn').addEventListener('click', () => changeMonth(1));
+        document.getElementById('dailyInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') addDailyTask(); });
+        document.getElementById('tomorrowInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') addTomorrowPlan(); });
+        document.getElementById('weeklyInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') addWeeklyTask(); });
+        document.getElementById('monthlyInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') addMonthlyTask(); });
+        
+        // 标题年度总结
+        document.getElementById('mainTitleBtn').addEventListener('click', () => {
+            const currentYearNum = new Date().getFullYear();
+            const yearDaily = dailyTasks.filter(t => parseInt(t.date.split('-')[0]) === currentYearNum);
+            const total = yearDaily.length + weeklyTasks.length + monthlyTasks.length;
+            const completed = [...yearDaily, ...weeklyTasks, ...monthlyTasks].filter(t => t.completed).length;
+            showModal('本年计划总览', [
+                { content: `总计计划数: ${total}`, priority: 'not-urgent-not-important', source: '' },
+                { content: `已完成数: ${completed}`, priority: 'not-urgent-not-important', source: '' },
+                { content: `未完成: ${total - completed}个`, priority: 'not-urgent-not-important', source: '' }
+            ]);
+        });
+        
+        // 优先级点击：只显示未完成
+        document.querySelectorAll('.priority-item').forEach(item => {
+            const prio = item.getAttribute('data-priority');
+            const labelSpan = item.querySelector('.priority-label');
+            const prioName = labelSpan.innerText.trim();
+            item.addEventListener('click', (e) => {
+                if(e.target.classList && e.target.classList.contains('priority-clear')) return;
+                showUnfinishedByPriority(prio, prioName);
+            });
+        });
+        // 清空按钮
+        document.querySelectorAll('.priority-clear').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const prio = btn.getAttribute('data-clear-prio');
+                clearTasksByPriority(prio);
+            });
+        });
+        
+        // 月度总结
+        const ta = document.getElementById('monthlySummary');
+        ta.addEventListener('input', (e) => { monthlySummaryText = e.target.value; saveAllData(); });
+        
+        // 模态框点击空白关闭
+        const modal = document.getElementById('taskModal');
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+    }
+    
+    function init() {
+        loadAllData();
+        performDailyMigration();
+        const today = new Date();
+        currentYear = today.getFullYear();
+        currentMonth = today.getMonth();
+        if(!selectedDateStr) selectedDateStr = getTodayStr();
+        renderCalendar();
+        renderDaily();
+        renderWeekly();
+        renderMonthly();
+        updatePriorityCounters();
+        bindEvents();
+        document.getElementById('monthlySummary').value = monthlySummaryText;
+        updateWeeklyReminder();
+        setInterval(() => {
+            updateWeeklyReminder();
+        }, 60000);
+    }
+    init();
+</script>
+</body>
+</html>
