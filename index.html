@@ -550,12 +550,46 @@
     function formatDate(y,m,d) { return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
     function getTodayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
     
-    // 每日迁移：仅急事/要事且未完成才顺延
-    function performDailyMigration() {
+    // ========== 日期迁移核心：只在真正跨天时执行 ==========
+    let lastVisitDate = null;
+    
+    // 执行跨日迁移（基于日期差）
+    function applyDateMigration() {
         const today = getTodayStr();
-        const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
-        const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
+        if (!lastVisitDate) return;
+        if (today === lastVisitDate) return; // 同一天，不迁移
         
+        // 计算天数差（简单比较字符串即可，因为格式相同）
+        // 如果跨了多天，循环处理？但明天计划只迁移一次，所以只需处理相邻一天
+        // 但为了安全，如果跳过几天，则把明天的任务迁移到今天（实际上是迁移到最后一次访问的第二天？更简单：只迁移一次）
+        // 这里我们只处理从上次访问到今天的日期变化（假设最多跨1天，跨多天时多次调用也可）
+        // 将 tomorrowPlans 中的所有任务转为 dailyTasks（日期设为今天），并清空 tomorrowPlans
+        if (tomorrowPlans.length > 0) {
+            for (let plan of tomorrowPlans) {
+                // 避免重复添加（同一天已有相同内容的任务）
+                const alreadyExists = dailyTasks.some(t => t.date === today && t.content === plan.content);
+                if (!alreadyExists) {
+                    dailyTasks.push({
+                        id: Date.now() + Math.random(),
+                        date: today,
+                        content: plan.content,
+                        priority: plan.priority,
+                        type: plan.type,
+                        completed: false
+                    });
+                }
+            }
+            tomorrowPlans = [];
+            saveAllData();
+        }
+        
+        // 原有的“昨日未完成自动顺延”逻辑（仅急事/要事）
+        // 这里需要基于上次访问日期和今天之间的所有日期执行顺延？简化：只处理昨天到今天
+        // 更健壮：计算上次访问日期与今天的差值，逐日执行顺延（但任务可能重复）
+        // 为简单且符合用户直觉，我们只处理昨天到今天
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
         const yesterdayTasks = dailyTasks.filter(t => t.date === yesterdayStr && !t.completed && (t.priority === 'urgent-important' || t.priority === 'not-urgent-important'));
         for (let task of yesterdayTasks) {
             const alreadyExists = dailyTasks.some(t => t.date === today && t.content === task.content);
@@ -571,26 +605,50 @@
             }
         }
         
-        if (tomorrowPlans.length > 0) {
-            for (let plan of tomorrowPlans) {
-                const alreadyExists = dailyTasks.some(t => t.date === today && t.content === plan.content);
-                if (!alreadyExists) {
-                    dailyTasks.push({
-                        id: Date.now() + Math.random(),
-                        date: today,
-                        content: plan.content,
-                        priority: plan.priority,
-                        type: plan.type,
-                        completed: false
-                    });
-                }
-            }
-            tomorrowPlans = [];
-        }
         saveAllData();
     }
     
-    // 周日提醒
+    // 保存所有数据（包括 lastVisitDate）
+    function saveAllData() {
+        const store = {
+            dailyTasks, tomorrowPlans, weeklyTasks, monthlyTasks, monthlySummaryText,
+            selectedDateStr, lastVisitDate: getTodayStr()
+        };
+        localStorage.setItem('PlanMasterData_Complete', JSON.stringify(store));
+    }
+    
+    function loadAllData() {
+        const raw = localStorage.getItem('PlanMasterData_Complete');
+        if(raw) {
+            try {
+                const data = JSON.parse(raw);
+                dailyTasks = data.dailyTasks || [];
+                tomorrowPlans = data.tomorrowPlans || [];
+                weeklyTasks = data.weeklyTasks || [];
+                monthlyTasks = data.monthlyTasks || [];
+                monthlySummaryText = data.monthlySummaryText || "";
+                selectedDateStr = data.selectedDateStr || getTodayStr();
+                lastVisitDate = data.lastVisitDate || getTodayStr();
+            } catch(e) { initEmpty(); }
+        } else {
+            initEmpty();
+            lastVisitDate = getTodayStr();
+        }
+        document.getElementById('monthlySummary').value = monthlySummaryText;
+        // 注意：不在这里调用迁移，迁移应在初始化后、渲染前执行，且只执行一次
+    }
+    
+    function initEmpty() {
+        dailyTasks = [];
+        tomorrowPlans = [];
+        weeklyTasks = [];
+        monthlyTasks = [];
+        monthlySummaryText = "";
+        selectedDateStr = getTodayStr();
+        lastVisitDate = getTodayStr();
+    }
+    
+    // 周日提醒（保留原有）
     function updateWeeklyReminder() {
         const now = new Date();
         const dayOfWeek = now.getDay();
@@ -611,42 +669,7 @@
         reminderDiv.style.display = 'block';
     }
     
-    function saveAllData() {
-        const store = {
-            dailyTasks, tomorrowPlans, weeklyTasks, monthlyTasks, monthlySummaryText,
-            selectedDateStr
-        };
-        localStorage.setItem('PlanMasterData_Complete', JSON.stringify(store));
-    }
-    
-    function loadAllData() {
-        const raw = localStorage.getItem('PlanMasterData_Complete');
-        if(raw) {
-            try {
-                const data = JSON.parse(raw);
-                dailyTasks = data.dailyTasks || [];
-                tomorrowPlans = data.tomorrowPlans || [];
-                weeklyTasks = data.weeklyTasks || [];
-                monthlyTasks = data.monthlyTasks || [];
-                monthlySummaryText = data.monthlySummaryText || "";
-                selectedDateStr = data.selectedDateStr || getTodayStr();
-            } catch(e) { initEmpty(); }
-        } else {
-            initEmpty();
-        }
-        document.getElementById('monthlySummary').value = monthlySummaryText;
-        updateWeeklyReminder();
-    }
-    
-    function initEmpty() {
-        dailyTasks = [];
-        tomorrowPlans = [];
-        weeklyTasks = [];
-        monthlyTasks = [];
-        monthlySummaryText = "";
-        selectedDateStr = getTodayStr();
-    }
-    
+    // 辅助函数
     function getPriorityDisplayName(priority) {
         const map = { 'urgent-important':'急事', 'not-urgent-important':'要事', 'urgent-not-important':'一般', 'not-urgent-not-important':'轻松' };
         return map[priority] || priority;
@@ -669,7 +692,7 @@
         return map[type] || '📌';
     }
     
-    // 模态框
+    // 模态框相关
     function showModal(title, tasksList) {
         const modal = document.getElementById('taskModal');
         const modalTitle = document.getElementById('modalTitle');
@@ -696,7 +719,6 @@
         }
         modal.classList.add('active');
     }
-    
     function closeModal() {
         document.getElementById('taskModal').classList.remove('active');
     }
@@ -704,26 +726,21 @@
     // 按优先级展示未完成任务
     function showUnfinishedByPriority(priorityKey, priorityName) {
         const tasks = [];
-        // 本日计划（当前选中日期的未完成）
         dailyTasks.filter(t => t.date === selectedDateStr && !t.completed && t.priority === priorityKey).forEach(t => {
             tasks.push({ content: t.content, priority: t.priority, source: '本日计划' });
         });
-        // 明日计划（全部未完成）
         tomorrowPlans.filter(p => p.priority === priorityKey).forEach(p => {
             tasks.push({ content: p.content, priority: p.priority, source: '明日计划' });
         });
-        // 本周计划（未完成）
         weeklyTasks.filter(w => !w.completed && w.priority === priorityKey).forEach(w => {
             tasks.push({ content: w.content, priority: w.priority, source: '本周计划' });
         });
-        // 本月计划（未完成）
         monthlyTasks.filter(m => !m.completed && m.priority === priorityKey).forEach(m => {
             tasks.push({ content: m.content, priority: m.priority, source: '本月计划' });
         });
         showModal(`${priorityName} · 未完成`, tasks);
     }
     
-    // 全部未完成任务
     function showAllUnfinished() {
         const tasks = [];
         dailyTasks.filter(t => t.date === selectedDateStr && !t.completed).forEach(t => {
@@ -973,7 +990,6 @@
         document.getElementById('count-nni').innerText = cnt['not-urgent-not-important'];
     }
     
-    // 清空指定优先级
     function clearTasksByPriority(priorityKey) {
         const count = [...dailyTasks, ...weeklyTasks, ...monthlyTasks].filter(t => t.priority === priorityKey).length;
         if(count === 0) { showToast(`「${getPriorityDisplayName(priorityKey)}」下无任务`); return; }
@@ -1083,7 +1099,6 @@
         document.getElementById('weeklyInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') addWeeklyTask(); });
         document.getElementById('monthlyInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') addMonthlyTask(); });
         
-        // 标题年度总结
         document.getElementById('mainTitleBtn').addEventListener('click', () => {
             const currentYearNum = new Date().getFullYear();
             const yearDaily = dailyTasks.filter(t => parseInt(t.date.split('-')[0]) === currentYearNum);
@@ -1096,7 +1111,6 @@
             ]);
         });
         
-        // 优先级点击：只显示未完成
         document.querySelectorAll('.priority-item').forEach(item => {
             const prio = item.getAttribute('data-priority');
             const labelSpan = item.querySelector('.priority-label');
@@ -1106,7 +1120,6 @@
                 showUnfinishedByPriority(prio, prioName);
             });
         });
-        // 清空按钮
         document.querySelectorAll('.priority-clear').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -1115,11 +1128,9 @@
             });
         });
         
-        // 月度总结
         const ta = document.getElementById('monthlySummary');
         ta.addEventListener('input', (e) => { monthlySummaryText = e.target.value; saveAllData(); });
         
-        // 模态框点击空白关闭
         const modal = document.getElementById('taskModal');
         modal.addEventListener('click', (e) => {
             if (e.target === modal) closeModal();
@@ -1128,11 +1139,20 @@
     
     function init() {
         loadAllData();
-        performDailyMigration();
-        const today = new Date();
-        currentYear = today.getFullYear();
-        currentMonth = today.getMonth();
-        if(!selectedDateStr) selectedDateStr = getTodayStr();
+        // 执行日期迁移（根据上次访问日期与今天对比）
+        const today = getTodayStr();
+        if (lastVisitDate && today !== lastVisitDate) {
+            applyDateMigration();
+        }
+        // 强制设置当前显示的日期为今天（符合每天自动显示当天计划）
+        selectedDateStr = getTodayStr();
+        // 更新 lastVisitDate 为今天
+        lastVisitDate = today;
+        saveAllData(); // 保存更新后的 lastVisitDate
+        
+        const todayDate = new Date();
+        currentYear = todayDate.getFullYear();
+        currentMonth = todayDate.getMonth();
         renderCalendar();
         renderDaily();
         renderWeekly();
